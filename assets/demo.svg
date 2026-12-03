@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" xml:space="preserve">
+<text x="20" y="34" fill="#6e738d" font-size="13">$ ssh web1</text>
+<rect x="20" y="44" width="430" height="160" rx="10" fill="#12263a" stroke="#ffffff22"/>
+<text x="36" y="74"><tspan fill="#8bd5ca" font-weight="bold">[deploy@web1]</tspan> <tspan fill="#8aadf4">~/app</tspan> <tspan fill="#c6a0f6">main</tspan></text>
+<text x="36" y="98"><tspan fill="#a6da95">❯</tspan> <tspan fill="#cad3f5">git pull</tspan></text>
+<text x="36" y="122"><tspan fill="#a6da95">❯</tspan> <tspan fill="#cad3f5">false</tspan></text>
+<text x="36" y="146"><tspan fill="#8bd5ca" font-weight="bold">[deploy@web1]</tspan> <tspan fill="#8aadf4">~/app</tspan> <tspan fill="#c6a0f6">main</tspan> <tspan fill="#ed8796">✗1</tspan></text>
+<text x="36" y="170"><tspan fill="#ed8796">❯</tspan></text>
+<text x="470" y="34" fill="#6e738d" font-size="13">$ ssh db1</text>
+<rect x="470" y="44" width="430" height="160" rx="10" fill="#3a3212" stroke="#ffffff22"/>
+<text x="486" y="74"><tspan fill="#eed49f" font-weight="bold">[admin@db1]</tspan> <tspan fill="#8aadf4">/var/lib</tspan></text>
+<text x="486" y="98"><tspan fill="#a6da95">❯</tspan> <tspan fill="#cad3f5">df -h</tspan></text>
+<text x="486" y="122"><tspan fill="#eed49f" font-weight="bold">[admin@db1]</tspan> <tspan fill="#8aadf4">/var/lib</tspan></text>
+<text x="486" y="146"><tspan fill="#a6da95">❯</tspan></text>
+<text x="20" y="244" fill="#6e738d" font-size="13">$ ssh win-box  (administrator)</text>
+<rect x="20" y="254" width="430" height="160" rx="10" fill="#3a1212" stroke="#ffffff22"/>
+<text x="36" y="284"><tspan fill="#ed8796" font-weight="bold">[ADMIN@WIN-BOX]</tspan> <tspan fill="#8aadf4">C:\Users\Administrator</tspan></text>
+<text x="36" y="308"><tspan fill="#ed8796" font-weight="bold">#</tspan> <tspan fill="#cad3f5">whoami</tspan></text>
+<text x="36" y="332"><tspan fill="#ed8796" font-weight="bold">[ADMIN@WIN-BOX]</tspan> <tspan fill="#8aadf4">C:\Users\Administrator</tspan></text>
+<text x="36" y="356"><tspan fill="#ed8796" font-weight="bold">#</tspan></text>
+<text x="470" y="244" fill="#6e738d" font-size="13">$ ssh new-box  (not in your list)</text>
+<rect x="470" y="254" width="430" height="160" rx="10" fill="#2a1a3a" stroke="#ffffff22"/>
+<text x="486" y="284"><tspan fill="#cad3f5">user@new-box:~$ ls</tspan></text>
+<text x="486" y="308"><tspan fill="#6e738d">Only the background changes,</tspan></text>
+<text x="486" y="332"><tspan fill="#6e738d">the prompt stays as it was.</tspan></text>
+</svg>

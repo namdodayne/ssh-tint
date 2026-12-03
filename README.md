@@ -2,34 +2,52 @@
 
 ![license](https://img.shields.io/badge/license-MIT-blue) ![shell](https://img.shields.io/badge/shell-zsh-green)
 
-**Know which server you are on at a glance.** A zsh `ssh()` wrapper that tints the terminal
-background per machine and gives the remote shell a coloured `[user@host]` prompt with path,
-git branch and exit code. Nothing is installed on the server.
+**Always know which server you are on.** Each machine gets its own terminal colour, and its
+prompt shows `[user@host]`, the folder and the git branch. Nothing is installed on the server.
 
+![demo](assets/demo.svg)
+
+- **Colour per machine**: blue for web1, yellow for db1, and so on.
+- **Clear prompt**: `[user@host]` in bold colour, folder, git branch, `✗1` after a failed command.
+- **Root and admin stand out**: always bold red, with a red `#`.
+
+## Install (1 minute)
+```zsh
+git clone https://github.com/namdodayne/ssh-tint ~/ssh-tint
+cp ~/ssh-tint/hosts.example.zsh ~/ssh-tint/hosts.zsh        # list your servers here
+echo 'source ~/ssh-tint/ssh-prompt.zsh' >> ~/.zshrc
 ```
-[deploy@web1] ~/app main
-❯ false
-[deploy@web1] ~/app main ✗1
-❯
-[ROOT@web1] /etc          <- root / admin is always bold red, with a red #
-#
+Open a new terminal and run `ssh web1`.
+
+## Tell it about your servers
+Edit `hosts.zsh`. The key is the **real hostname**, not the alias. Find it with:
+```zsh
+ssh -G web1 | awk '/^hostname /{print $2}'
 ```
+```zsh
+SSH_PROMPT_BG=(  web1.example.com '#12263a' )   # terminal background
+SSH_PROMPT_FG=(  web1.example.com '1;36' )      # label colour: 1;31 red, 1;32 green, 1;33 yellow, 1;36 cyan
+SSH_PROMPT_KIND=( web1.example.com bash )       # bash | zsh | ps (Windows PowerShell)
+```
+A server that is not listed only gets a purple background.
 
-## Quick start
-1. `cp hosts.example.zsh hosts.zsh` and list your machines (colour + shell type).
-2. Add `source /path/to/ssh-prompt.zsh` to `~/.zshrc`.
-3. Open a new terminal and run `ssh <host>`.
+## Shells on the server
+| Server shell | Prompt | `KIND` in `hosts.zsh` |
+|---|---|---|
+| bash | full: label, folder, git branch, `✗` on error, red root label after `sudo` | `bash` |
+| sh / dash | basic: label, folder, git branch, `✗` on error (used when the server has no bash) | `bash` (falls back by itself) |
+| zsh | full | `zsh` |
+| PowerShell 5.1 / pwsh 7 | label, folder, git branch, `x` on error, red `ADMIN` label | `ps` |
 
-Terminal background uses OSC 11, tested in Orca and VS Code terminals.
+## Good to know
+- Tested in VS Code and Orca terminals.
+- Only plain `ssh <host>` is wrapped. `ssh host command`, `scp` and `command ssh` run as usual.
+- `ssh` from one server to another is not coloured, and `sudo -i` on non-bash servers loses the red root label.
 
-| Server shell | How the prompt is injected |
-|---|---|
-| bash | rc sent base64 via `bash --rcfile <(...)`, no file written |
-| sh / dash | exported `PS1` (fallback when bash is missing) |
-| zsh | private temp `ZDOTDIR`, removed on exit |
-| PowerShell | `-EncodedCommand` |
+<details>
+<summary>How it works</summary>
 
-## How the machine is recognised
+### How the machine is recognised
 `ssh -G <args>` resolves the real hostname from `~/.ssh/config`, so `web`, `user@web`,
 `ssh -p 22 web` and a second alias of the same machine all get the same colour.
 Tables live in `hosts.zsh` (gitignored; copy `hosts.example.zsh`), keyed by that hostname:
@@ -40,7 +58,7 @@ Unknown machine: purple background, no prompt.
 
 Background is set with OSC 11 and reset (OSC 111) on exit. Only when stdout is a tty.
 
-## How the prompt is injected
+### How the prompt is injected
 Only for `ssh <dest>` with exactly one argument on a tty; any other form
 (flags, remote command, pipes, scripts) runs plain `command ssh "$@"`.
 - bash: rc sent base64 inside `sh -c`, read via `bash --rcfile <(...)`. Nothing written. No bash on server, or `SSH_PROMPT_FORCE_SH=1`: `rc.sh` via exported `PS1`.
@@ -48,7 +66,7 @@ Only for `ssh <dest>` with exactly one argument on a tty; any other form
 - PowerShell: `-EncodedCommand` (UTF-16LE base64) to avoid cmd quoting. `cmd` stays the server's default shell.
   Set `SSH_PROMPT_PWSH` (in `hosts.zsh`) to a portable pwsh 7 path on the server to prefer it; unset = built-in powershell.
 
-## Limits
+### Limits
 - No root badge across `sudo -i` on zsh/PowerShell/sh hosts (bash hosts have a `sudo` wrapper; root `cd` stays in the current dir).
 - `ssh` from one server to another is not wrapped.
 - rc files that use bash/zsh features need that shell; `rc.sh` has no `❯` colouring or `sudo` badge.
@@ -58,3 +76,5 @@ Only for `ssh <dest>` with exactly one argument on a tty; any other form
 Test: `SSH_PROMPT_TEST_HOST=<alias> zsh test.sh` (read-only, needs the ssh key loaded).
 
 License: MIT.
+
+</details>
