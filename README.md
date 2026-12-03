@@ -1,8 +1,20 @@
-# ssh-tint
+<p align="center">
+  <img src="assets/logo.svg" width="96" alt="ssh-tint logo">
+</p>
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![shell](https://img.shields.io/badge/shell-zsh-green)
+<h1 align="center">ssh-tint</h1>
 
-**Always know which server you are on.** Each machine gets its own terminal colour, and its
+<p align="center">
+  <b>Always know which server you are on.</b><br>
+  A colour for every machine you ssh into.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
+  <img src="https://img.shields.io/badge/shell-zsh-green" alt="zsh">
+</p>
+
+Each machine gets its own terminal colour, and its
 prompt shows `[user@host]`, the folder and the git branch. Nothing is installed on the server.
 
 ![demo](assets/demo.svg)
