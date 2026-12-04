@@ -31,40 +31,44 @@ __ssh_prompt_run() {
     kind=${SSH_PROMPT_KIND[$host]}
     printf '\e]11;%s\a' "$bg" >/dev/tty
   fi
-  if [[ $# -eq 1 && -t 0 && -t 1 && -n $kind ]]; then
-    case $kind in
-      bash)
-        if [[ -f $SSH_PROMPT_RC ]]; then
-          local b64=$(base64 < "$SSH_PROMPT_RC" | tr -d '\n')
-          # Wrapped in sh -c so any login shell (dash, fish, csh) can parse it; <(...) is then expanded by bash itself.
-          # No bash on the server, or SSH_PROMPT_FORCE_SH set: plain sh/dash prompt from rc.sh.
-          local b64sh=$(base64 < "$SSH_PROMPT_SH_RC" | tr -d '\n')
-          local script="FORCE_SH=${SSH_PROMPT_FORCE_SH:+1}; RC_FG=\"$fg\"; export RC_FG; RC_B64=$b64; export RC_B64; if [ -z \"\$FORCE_SH\" ] && command -v bash >/dev/null 2>&1; then exec bash -c \"exec bash --rcfile <(echo \\\"\\\$RC_B64\\\" | base64 -d) -i\"; fi; eval \"\$(echo $b64sh | base64 -d)\"; exec sh -i"
-          command "${cmd[@]}" -t "$1" "sh -c '$script'"
-        else command "${cmd[@]}" "$@"; fi ;;
-      zsh)
-        if [[ -f $SSH_PROMPT_ZSH_RC ]]; then
-          local b64=$(base64 < "$SSH_PROMPT_ZSH_RC" | tr -d '\n')
-          # zsh cannot read an rc from a pipe: use a private temp ZDOTDIR that sources the user's own rc, removed on exit
-          command "${cmd[@]}" -t "$1" 'export RC_FG="'$fg'"; export RC_B64='$b64'; d=$(mktemp -d) || exit 1; trap "rm -rf \"$d\"" EXIT HUP TERM; echo "$RC_B64" | base64 -d > "$d/rc.zsh"; printf "%s\n" "HISTFILE=\$HOME/.zsh_history" "[ -r \$HOME/.zshenv ] && source \$HOME/.zshenv" "[ -r \$HOME/.zshrc ] && source \$HOME/.zshrc" "source $d/rc.zsh" > "$d/.zshrc"; ZDOTDIR="$d" zsh -i'
-        else command "${cmd[@]}" "$@"; fi ;;
-      ps)
-        if [[ -f $SSH_PROMPT_PS_RC ]]; then
-          # -EncodedCommand (UTF-16LE base64) avoids cmd.exe quoting; cmd line limit is ~8k chars, so the payload appears twice at most
-          local enc=$({ print -r -- "\$env:RC_FG='$fg'"; command cat "$SSH_PROMPT_PS_RC"; } | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n')
-          if [[ -n $SSH_PROMPT_PWSH ]]; then
-            command "${cmd[@]}" -t "$1" "if exist $SSH_PROMPT_PWSH ($SSH_PROMPT_PWSH -NoLogo -NoExit -EncodedCommand $enc) else (powershell -NoLogo -NoExit -EncodedCommand $enc)"
-          else
-            command "${cmd[@]}" -t "$1" "powershell -NoLogo -NoExit -EncodedCommand $enc"
-          fi
-        else command "${cmd[@]}" "$@"; fi ;;
-      *) command "${cmd[@]}" "$@" ;;
-    esac
-  else
-    command "${cmd[@]}" "$@"
-  fi
-  rc=$?
-  [[ -t 1 ]] && printf '\e]111\a' >/dev/tty
+  {
+    if [[ $# -eq 1 && -t 0 && -t 1 && -n $kind ]]; then
+      case $kind in
+        bash)
+          if [[ -f $SSH_PROMPT_RC ]]; then
+            local b64=$(base64 < "$SSH_PROMPT_RC" | tr -d '\n')
+            # Wrapped in sh -c so any login shell (dash, fish, csh) can parse it; <(...) is then expanded by bash itself.
+            # No bash on the server, or SSH_PROMPT_FORCE_SH set: plain sh/dash prompt from rc.sh.
+            local b64sh=$(base64 < "$SSH_PROMPT_SH_RC" | tr -d '\n')
+            local script="FORCE_SH=${SSH_PROMPT_FORCE_SH:+1}; RC_FG=\"$fg\"; export RC_FG; RC_B64=$b64; export RC_B64; if [ -z \"\$FORCE_SH\" ] && command -v bash >/dev/null 2>&1; then exec bash -c \"exec bash --rcfile <(echo \\\"\\\$RC_B64\\\" | base64 -d) -i\"; fi; eval \"\$(echo $b64sh | base64 -d)\"; exec sh -i"
+            command "${cmd[@]}" -t "$1" "sh -c '$script'"
+          else command "${cmd[@]}" "$@"; fi ;;
+        zsh)
+          if [[ -f $SSH_PROMPT_ZSH_RC ]]; then
+            local b64=$(base64 < "$SSH_PROMPT_ZSH_RC" | tr -d '\n')
+            # zsh cannot read an rc from a pipe: use a private temp ZDOTDIR that sources the user's own rc, removed on exit
+            command "${cmd[@]}" -t "$1" 'export RC_FG="'$fg'"; export RC_B64='$b64'; d=$(mktemp -d) || exit 1; trap "rm -rf \"$d\"" EXIT HUP TERM; echo "$RC_B64" | base64 -d > "$d/rc.zsh"; printf "%s\n" "HISTFILE=\$HOME/.zsh_history" "[ -r \$HOME/.zshenv ] && source \$HOME/.zshenv" "[ -r \$HOME/.zshrc ] && source \$HOME/.zshrc" "source $d/rc.zsh" > "$d/.zshrc"; ZDOTDIR="$d" zsh -i'
+          else command "${cmd[@]}" "$@"; fi ;;
+        ps)
+          if [[ -f $SSH_PROMPT_PS_RC ]]; then
+            # -EncodedCommand (UTF-16LE base64) avoids cmd.exe quoting; cmd line limit is ~8k chars, so the payload appears twice at most
+            local enc=$({ print -r -- "\$env:RC_FG='$fg'"; command cat "$SSH_PROMPT_PS_RC"; } | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n')
+            if [[ -n $SSH_PROMPT_PWSH ]]; then
+              command "${cmd[@]}" -t "$1" "if exist $SSH_PROMPT_PWSH ($SSH_PROMPT_PWSH -NoLogo -NoExit -EncodedCommand $enc) else (powershell -NoLogo -NoExit -EncodedCommand $enc)"
+            else
+              command "${cmd[@]}" -t "$1" "powershell -NoLogo -NoExit -EncodedCommand $enc"
+            fi
+          else command "${cmd[@]}" "$@"; fi ;;
+        *) command "${cmd[@]}" "$@" ;;
+      esac
+    else
+      command "${cmd[@]}" "$@"
+    fi
+    rc=$?
+  } always {
+    # Reset the colour even when Ctrl-C kills the client and aborts this function
+    [[ -t 1 ]] && printf '\e]111\a' >/dev/tty
+  }
   return $rc
 }
 

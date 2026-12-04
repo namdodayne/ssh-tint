@@ -89,7 +89,7 @@ Unknown machine: purple background, no prompt.
 (from `tsh ssh --help`, Teleport 18) are skipped, the first other word is the node, and `user@` is dropped.
 A label selector (`env=prod`) is not a single machine, so it gets the default background.
 
-Background is set with OSC 11 and reset (OSC 111) on exit. Only when stdout is a tty.
+Background is set with OSC 11 and reset (OSC 111) on exit, also after Ctrl-C. Only when stdout is a tty.
 
 ### How the prompt is injected
 Only for `ssh <dest>` or `tsh ssh <dest>` with exactly one argument on a tty; any other form

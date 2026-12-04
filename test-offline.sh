@@ -168,4 +168,12 @@ for rc in 0 1 255; do
   [ "$st" = "$rc" ] && sent -p 22 web1 'echo "a  b"' '$HOME' && hasnt "$OSC" && ok "ssh no tty, exit $rc" || { bad "ssh no tty, exit $rc"; show; }
 done
 
+echo "== Ctrl-C: the client dies of SIGINT, colour is still reset"
+intr() { tty int "$@"
+  [ "$st" = 130 ] && has "$RESET" && ok "$*: reset after SIGINT, exit 130" || { bad "$*: reset after SIGINT"; show; }; }
+intr ssh web1
+intr ssh web1 uptime
+intr tsh ssh web1
+intr tsh ssh web1 ls
+
 exit $fail
