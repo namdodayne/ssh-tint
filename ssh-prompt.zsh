@@ -13,9 +13,19 @@ SSH_PROMPT_PS_RC=${SSH_PROMPT_PS_RC:-${0:A:h}/rc.ps1}
 SSH_PROMPT_PWSH=${SSH_PROMPT_PWSH:-}   # full path of a portable pwsh 7 on the server; empty = powershell only
 
 ssh() {
-  local bg rc host kind fg
+  local host
+  [[ -t 1 ]] && host=$(command ssh -G "$@" 2>/dev/null | awk '$1=="hostname"{print $2; exit}')
+  __ssh_prompt_run "$host" ssh "$@"
+}
+
+# __ssh_prompt_run <host> <ssh|tsh> <args>: colour for <host>, then run `ssh <args>` or `tsh ssh <args>`.
+# The prompt is injected only when <args> is a single destination, on a tty.
+__ssh_prompt_run() {
+  local host=$1 bg rc kind fg
+  local -a cmd=(ssh)
+  [[ $2 == tsh ]] && cmd=(tsh ssh)
+  shift 2
   if [[ -t 1 ]]; then
-    host=$(command ssh -G "$@" 2>/dev/null | awk '$1=="hostname"{print $2; exit}')
     bg=${SSH_PROMPT_BG[$host]:-$SSH_PROMPT_BG_DEFAULT}
     fg=${SSH_PROMPT_FG[$host]:-1;36}
     kind=${SSH_PROMPT_KIND[$host]}
@@ -30,28 +40,28 @@ ssh() {
           # No bash on the server, or SSH_PROMPT_FORCE_SH set: plain sh/dash prompt from rc.sh.
           local b64sh=$(base64 < "$SSH_PROMPT_SH_RC" | tr -d '\n')
           local script="FORCE_SH=${SSH_PROMPT_FORCE_SH:+1}; RC_FG=\"$fg\"; export RC_FG; RC_B64=$b64; export RC_B64; if [ -z \"\$FORCE_SH\" ] && command -v bash >/dev/null 2>&1; then exec bash -c \"exec bash --rcfile <(echo \\\"\\\$RC_B64\\\" | base64 -d) -i\"; fi; eval \"\$(echo $b64sh | base64 -d)\"; exec sh -i"
-          command ssh -t "$1" "sh -c '$script'"
-        else command ssh "$@"; fi ;;
+          command "${cmd[@]}" -t "$1" "sh -c '$script'"
+        else command "${cmd[@]}" "$@"; fi ;;
       zsh)
         if [[ -f $SSH_PROMPT_ZSH_RC ]]; then
           local b64=$(base64 < "$SSH_PROMPT_ZSH_RC" | tr -d '\n')
           # zsh cannot read an rc from a pipe: use a private temp ZDOTDIR that sources the user's own rc, removed on exit
-          command ssh -t "$1" 'export RC_FG="'$fg'"; export RC_B64='$b64'; d=$(mktemp -d) || exit 1; trap "rm -rf \"$d\"" EXIT HUP TERM; echo "$RC_B64" | base64 -d > "$d/rc.zsh"; printf "%s\n" "HISTFILE=\$HOME/.zsh_history" "[ -r \$HOME/.zshenv ] && source \$HOME/.zshenv" "[ -r \$HOME/.zshrc ] && source \$HOME/.zshrc" "source $d/rc.zsh" > "$d/.zshrc"; ZDOTDIR="$d" zsh -i'
-        else command ssh "$@"; fi ;;
+          command "${cmd[@]}" -t "$1" 'export RC_FG="'$fg'"; export RC_B64='$b64'; d=$(mktemp -d) || exit 1; trap "rm -rf \"$d\"" EXIT HUP TERM; echo "$RC_B64" | base64 -d > "$d/rc.zsh"; printf "%s\n" "HISTFILE=\$HOME/.zsh_history" "[ -r \$HOME/.zshenv ] && source \$HOME/.zshenv" "[ -r \$HOME/.zshrc ] && source \$HOME/.zshrc" "source $d/rc.zsh" > "$d/.zshrc"; ZDOTDIR="$d" zsh -i'
+        else command "${cmd[@]}" "$@"; fi ;;
       ps)
         if [[ -f $SSH_PROMPT_PS_RC ]]; then
           # -EncodedCommand (UTF-16LE base64) avoids cmd.exe quoting; cmd line limit is ~8k chars, so the payload appears twice at most
           local enc=$({ print -r -- "\$env:RC_FG='$fg'"; command cat "$SSH_PROMPT_PS_RC"; } | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n')
           if [[ -n $SSH_PROMPT_PWSH ]]; then
-            command ssh -t "$1" "if exist $SSH_PROMPT_PWSH ($SSH_PROMPT_PWSH -NoLogo -NoExit -EncodedCommand $enc) else (powershell -NoLogo -NoExit -EncodedCommand $enc)"
+            command "${cmd[@]}" -t "$1" "if exist $SSH_PROMPT_PWSH ($SSH_PROMPT_PWSH -NoLogo -NoExit -EncodedCommand $enc) else (powershell -NoLogo -NoExit -EncodedCommand $enc)"
           else
-            command ssh -t "$1" "powershell -NoLogo -NoExit -EncodedCommand $enc"
+            command "${cmd[@]}" -t "$1" "powershell -NoLogo -NoExit -EncodedCommand $enc"
           fi
-        else command ssh "$@"; fi ;;
-      *) command ssh "$@" ;;
+        else command "${cmd[@]}" "$@"; fi ;;
+      *) command "${cmd[@]}" "$@" ;;
     esac
   else
-    command ssh "$@"
+    command "${cmd[@]}" "$@"
   fi
   rc=$?
   [[ -t 1 ]] && printf '\e]111\a' >/dev/tty
