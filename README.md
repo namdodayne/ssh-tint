@@ -29,7 +29,7 @@ git clone https://github.com/namdodayne/ssh-tint ~/ssh-tint
 cp ~/ssh-tint/hosts.example.zsh ~/ssh-tint/hosts.zsh        # list your servers here
 echo 'source ~/ssh-tint/ssh-prompt.zsh' >> ~/.zshrc
 ```
-Open a new terminal and run `ssh web1`.
+Open a new terminal and run `ssh web1` (or `tsh ssh web1` with Teleport).
 
 ## Tell it about your servers
 Edit `hosts.zsh`. The key is the **real hostname**, not the alias. Find it with:
@@ -43,6 +43,21 @@ SSH_PROMPT_KIND=( web1.example.com bash )       # bash | zsh | ps (Windows Power
 ```
 A server that is not listed only gets a purple background.
 
+## Teleport (`tsh ssh`)
+`tsh ssh` gets the same colour and prompt. The key in `hosts.zsh` is the **node name** as you
+type it (`tsh ls` lists them), without `user@`:
+```zsh
+SSH_PROMPT_BG=(   web1 '#12263a' )
+SSH_PROMPT_KIND=( web1 bash )
+```
+```zsh
+tsh ssh web1                 # colour + prompt
+tsh ssh root@web1            # colour + prompt
+tsh ssh -l root web1 uptime  # colour only, like ssh with flags or a command
+tsh ssh env=prod             # label selector: purple background only
+```
+Every other `tsh` command (`tsh login`, `tsh ls`, `tsh scp`, ...) runs untouched.
+
 ## Shells on the server
 | Server shell | Prompt | `KIND` in `hosts.zsh` |
 |---|---|---|
@@ -53,7 +68,9 @@ A server that is not listed only gets a purple background.
 
 ## Good to know
 - Tested in VS Code and Orca terminals.
-- Only plain `ssh <host>` is wrapped. `ssh host command`, `scp` and `command ssh` run as usual.
+- Your local shell must be zsh: `ssh` and `tsh` are zsh functions. In bash or fish they run as usual.
+- Only plain `ssh <host>` and `tsh ssh <node>` get the prompt. With flags or a command they are only coloured;
+  `scp`, `tsh scp`, `command ssh` and `command tsh` run as usual.
 - `ssh` from one server to another is not coloured, and `sudo -i` on non-bash servers loses the red root label.
 
 <details>
@@ -68,11 +85,16 @@ label, no background) and `SSH_PROMPT_KIND` (shell type: `bash`, `zsh`, `ps`). T
 passed to the server as `RC_FG`. root/admin labels are always bold red, plus a red `#`.
 Unknown machine: purple background, no prompt.
 
+`tsh` has no `-G`, so for `tsh ssh` the node is read from the arguments: flags that take a value
+(from `tsh ssh --help`, Teleport 18) are skipped, the first other word is the node, and `user@` is dropped.
+A label selector (`env=prod`) is not a single machine, so it gets the default background.
+
 Background is set with OSC 11 and reset (OSC 111) on exit. Only when stdout is a tty.
 
 ### How the prompt is injected
-Only for `ssh <dest>` with exactly one argument on a tty; any other form
-(flags, remote command, pipes, scripts) runs plain `command ssh "$@"`.
+Only for `ssh <dest>` or `tsh ssh <dest>` with exactly one argument on a tty; any other form
+(flags, remote command, pipes, scripts) runs plain `command ssh "$@"` / `command tsh ssh "$@"`.
+`tsh ssh` sends the same payload as `ssh`, with `-t`.
 - bash: rc sent base64 inside `sh -c`, read via `bash --rcfile <(...)`. Nothing written. No bash on server, or `SSH_PROMPT_FORCE_SH=1`: `rc.sh` via exported `PS1`.
 - zsh: zsh cannot read an rc from a pipe, so a private `mktemp -d` ZDOTDIR sources the user's own `~/.zshenv`/`~/.zshrc` then `rc.zsh`; removed on exit.
 - PowerShell: `-EncodedCommand` (UTF-16LE base64) to avoid cmd quoting. `cmd` stays the server's default shell.
@@ -84,8 +106,11 @@ Only for `ssh <dest>` with exactly one argument on a tty; any other form
 - rc files that use bash/zsh features need that shell; `rc.sh` has no `❯` colouring or `sudo` badge.
 - MOTD is lost on injected sessions (only last login is re-printed).
 - `command ssh host` bypasses everything.
+- Only `tsh ssh ...` is wrapped: a global flag before `ssh` (`tsh --proxy=x ssh web1`) runs as usual.
+  `tsh ssh` to Windows (`ps`) nodes is untested.
 
 Test: `SSH_PROMPT_TEST_HOST=<alias> zsh test.sh` (read-only, needs the ssh key loaded).
+Offline, with fake `ssh` and `tsh`: `zsh test-offline.sh` or `bash test-offline.sh` (needs python3 for a pty).
 
 License: MIT.
 

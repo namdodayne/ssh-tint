@@ -1,4 +1,5 @@
 # Copy to hosts.zsh and edit. Keys = real hostname, not the alias: ssh -G <alias> | awk '/^hostname /{print $2}'
+# Teleport (tsh ssh): key = node name as typed, without user@ (see `tsh ls`).
 # Label colours: 1;31 red, 1;32 green, 1;33 yellow, 1;36 cyan (root/admin is always red).
 # Colour: BG = terminal background (OSC 11), FG = SGR code of the [user@host] label.
 # KIND = shell to inject the prompt into: bash | zsh | ps (PowerShell). Omit = colour only.

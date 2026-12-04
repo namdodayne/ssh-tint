@@ -67,3 +67,42 @@ __ssh_prompt_run() {
   [[ -t 1 ]] && printf '\e]111\a' >/dev/tty
   return $rc
 }
+
+# Teleport: `tsh ssh` gets the same colour and prompt, keyed by the node name as typed (no user@).
+# Every other tsh command runs untouched.
+tsh() {
+  [[ $1 == ssh ]] || { command tsh "$@"; return }
+  shift
+  local host
+  [[ -t 1 ]] && host=$(__tsh_ssh_node "$@")
+  __ssh_prompt_run "$host" tsh "$@"
+}
+
+# Flags of `tsh ssh` that take a value (`tsh ssh --help`, Teleport 18). Any other flag is a switch.
+typeset -g __tsh_ssh_short=likJpLDRco
+typeset -ga __tsh_ssh_long=(login proxy relay user ttl identity cert-format auth add-keys-to-agent bind-addr
+  callback mfa-mode mlock piv-slot jumphost port forward dynamic-forward remote-forward cluster option
+  x11-untrusted-timeout invite reason request-reason request-mode log-dir)
+
+# Prints the node of `tsh ssh [flags] [user@]node [command]`. Nothing for a label selector (env=prod).
+__tsh_ssh_node() {
+  emulate -L zsh
+  local a i dest
+  while (( $# )); do
+    a=$1; shift
+    case $a in
+      --) dest=$1; break ;;
+      --*=*) ;;
+      --*) (( ${__tsh_ssh_long[(Ie)${a#--}]} )) && shift $(( $# > 0 )) ;;
+      -?*)   # -t, -tA, -p 22, -p22, -tp 22
+        for (( i = 2; i <= $#a; i++ )); do
+          [[ $__tsh_ssh_short == *${a[i]}* ]] || continue
+          (( i == $#a )) && shift $(( $# > 0 ))
+          break
+        done ;;
+      *) dest=$a; break ;;
+    esac
+  done
+  dest=${dest##*@}
+  [[ -z $dest || $dest == *=* ]] || print -r -- "$dest"
+}
